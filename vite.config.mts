@@ -34,8 +34,9 @@ export default defineConfig({
           entry.css?.forEach(file => files.add(file))
           entry.assets?.forEach(file => files.add(file))
           entry.imports?.forEach(include)
+          entry.dynamicImports?.forEach(include)
         }
-        Object.entries(manifest).filter(([key, entry]) => entry.isEntry || key === 'src/views/GlobeGame.vue').forEach(([key]) => include(key))
+        Object.entries(manifest).filter(([, entry]) => entry.isEntry).forEach(([key]) => include(key))
         const paths = [...files]
         const hash = createHash('sha256')
         for (const file of paths) {hash.update(readFileSync(`${outputDirectory}/${file === './' ? 'index.html' : file}`))}
