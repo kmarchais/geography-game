@@ -11,7 +11,7 @@
       ref="canvas"
       tabindex="0"
       role="application"
-      :aria-label="t('interactiveEarth')"
+      :aria-label="t(pointPicking ? 'interactiveEarthCity' : 'interactiveEarth')"
       @keydown="onKey"
     />
     <span
@@ -47,8 +47,8 @@ import { countryOutlines, countrySurface, outlineBatches, outlineHorizon, GlobeI
 import { wheelPointer, zoomAtPointer, orbitPosition } from '@/globe/navigation'
 import { t, language, formatCoordinate, type MessageKey } from '@/globe/i18n'
 
-const props = defineProps<{ countries: Country[]; borders: boolean; paintFound: boolean; markers: boolean; answers: Answer[]; reveal?: string; disabled: boolean }>()
-const emit = defineEmits<{ select: [country: Country | undefined, deferredMs?: number, recording?: AnswerRecording]; tapPending: [pending: boolean]; ready: []; error: [message: MessageKey]; warning: [message: MessageKey] }>()
+const props = defineProps<{ countries: Country[]; borders: boolean; paintFound: boolean; markers: boolean; answers: Answer[]; reveal?: string; disabled: boolean; pointPicking?: boolean; pins?: { coordinate: Coordinate; color: string }[] }>()
+const emit = defineEmits<{ select: [country: Country | undefined, deferredMs?: number, recording?: AnswerRecording]; point: [coordinate: Coordinate, deferredMs: number]; tapPending: [pending: boolean]; ready: []; error: [message: MessageKey]; warning: [message: MessageKey] }>()
 const host = ref<HTMLElement>()
 const canvas = ref<HTMLCanvasElement>()
 const positionCoordinates = ref<Coordinate>()
@@ -97,6 +97,33 @@ let pickCountry = createCountryPicker(props.countries)
 const raycaster = new THREE.Raycaster()
 const pickingSphere = new THREE.Sphere(new THREE.Vector3(), 1.0003)
 const hitPoint = new THREE.Vector3()
+let pickedCoordinate: Coordinate | null = null
+let pinGroup: THREE.Group | undefined
+function updatePins() {
+  if (!scene) {return}
+  if (pinGroup) {
+    pinGroup.traverse(object => {
+      if (object instanceof THREE.Mesh || object instanceof THREE.Line) {object.geometry.dispose(); (object.material as THREE.Material).dispose()}
+    })
+    scene.remove(pinGroup)
+  }
+  pinGroup = new THREE.Group()
+  const pins = props.pins ?? []
+  for (const pin of pins) {
+    const point = new THREE.Vector3(...coordinateToVector(pin.coordinate))
+    const marker = new THREE.Mesh(new THREE.SphereGeometry(.008, 12, 8), new THREE.MeshBasicMaterial({color: pin.color}))
+    marker.position.copy(point).multiplyScalar(1.0005)
+    pinGroup.add(marker)
+  }
+  if (pins.length === 2) {
+    const a = new THREE.Vector3(...coordinateToVector(pins[0]!.coordinate)), b = new THREE.Vector3(...coordinateToVector(pins[1]!.coordinate))
+    const turn = new THREE.Quaternion().setFromUnitVectors(a, b)
+    const points = Array.from({length: 97}, (_, i) => a.clone().applyQuaternion(new THREE.Quaternion().slerp(turn, i / 96)).multiplyScalar(1.0004))
+    pinGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({color: '#e9c58c'})))
+  }
+  scene.add(pinGroup)
+  invalidate()
+}
 const mouse = new THREE.Vector2()
 const previousPosition = new THREE.Vector3()
 const previousRotation = new THREE.Quaternion()
@@ -163,6 +190,9 @@ function render() {
   }
   if (mousePosition && !pointers.size && !props.disabled && !flight) {hoverCountry(countryAt(...mousePosition))}
   const focalLength = host.value!.clientHeight / (2 * Math.tan(21 * Math.PI / 180))
+  for (const marker of pinGroup?.children ?? []) {
+    if (marker instanceof THREE.Mesh) {marker.scale.setScalar(6 * camera.position.distanceTo(marker.position) / focalLength / .008)}
+  }
   const distance = camera.position.length()
   borderMesh.visible = props.borders && distance >= 1.4
   nearbyBorders.visible = props.borders && distance < 1.4
@@ -325,6 +355,7 @@ defineExpose({ focus, zoom, reset, showFeedback, revealCountry, pullBack, record
 
 function countryAt(x: number, y: number): Country | undefined {
   pickKind = 'outside'
+  pickedCoordinate = null
   if (!canvas.value || !controls) {return}
   const bounds = canvas.value.getBoundingClientRect()
   if (x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) {return}
@@ -332,6 +363,8 @@ function countryAt(x: number, y: number): Country | undefined {
   camera.updateMatrixWorld()
   raycaster.setFromCamera(mouse, camera)
   if (!raycaster.ray.intersectSphere(pickingSphere, hitPoint)) {return}
+  pickedCoordinate = vectorToCoordinate(hitPoint)
+  if (props.pointPicking) {return}
   // Markers use a fixed screen-space hit area so tiny islands remain tappable.
   let markerHit: Country | undefined
   let closest = 14
@@ -357,12 +390,16 @@ function selectAt(x: number, y: number, input: AnswerRecording['input'] = 'mouse
   const bounds = canvas.value.getBoundingClientRect()
   lastTap = { x: x - bounds.left, y: y - bounds.top }
   const country = countryAt(x, y)
-  const recording: AnswerRecording = { ...recordingView(), coordinate: country ? vectorToCoordinate(hitPoint).map(n => Number(n.toFixed(5))) as Coordinate : null, hit: pickKind === 'marker' ? 'marker' : 'land', input, priorResolved: null }
+  const recording: AnswerRecording = { ...recordingView(), coordinate: props.pointPicking ? pickedCoordinate : country ? vectorToCoordinate(hitPoint).map(n => Number(n.toFixed(5))) as Coordinate : null, hit: pickKind === 'marker' ? 'marker' : 'land', input, priorResolved: null }
   if (defer) {
     pendingTap = { country, x, y, started: Date.now(), recording }
     emit('tapPending', true)
     tapTimer = setTimeout(commitTap, 300)
-  } else {emit('select', country, 0, recording)}
+  } else {commitSelection(country, 0, recording)}
+}
+function commitSelection(country: Country | undefined, deferredMs: number, recording: AnswerRecording) {
+  if (props.pointPicking) {if (recording.coordinate) {emit('point', recording.coordinate, deferredMs)}}
+  else {emit('select', country, deferredMs, recording)}
 }
 function cancelTap() {
   clearTimeout(tapTimer); tapTimer = undefined
@@ -371,7 +408,7 @@ function cancelTap() {
 function commitTap() {
   const tap = pendingTap
   cancelTap()
-  if (tap && !props.disabled) {emit('select', tap.country, Math.max(0, Date.now() - tap.started), tap.recording)}
+  if (tap && !props.disabled) {commitSelection(tap.country, Math.max(0, Date.now() - tap.started), tap.recording)}
 }
 function clearHover() {
   cancelAnimationFrame(hoverFrame); hoverFrame = 0
@@ -629,7 +666,7 @@ onMounted(async () => {
     } catch {
       if (!disposed) {emit('warning', 'imageryUnavailable')}
     }
-    if (!disposed) { invalidate(); emit('ready') }
+    if (!disposed) { updatePins(); invalidate(); emit('ready') }
     const prepareGeometry = () => {
       if (!disposed) { detailedGeometry = new THREE.SphereGeometry(1, 512, 256); invalidate() }
     }
@@ -652,6 +689,7 @@ onMounted(async () => {
 })
 
 watch(() => props.disabled, disabled => {if (disabled) {cancelPointer()}})
+watch(() => props.pins, updatePins, {deep: true})
 watch(() => props.borders, visible => { if (borderMesh) { borderMesh.visible = visible; invalidate() } })
 watch(() => props.countries, configureCountries)
 watch([() => props.answers.length ? props.answers : undefined, () => props.paintFound, () => props.markers, () => props.reveal], updateHighlights)
@@ -679,8 +717,8 @@ onBeforeUnmount(() => {
   const geometries = new Set<THREE.BufferGeometry>()
   const materials = new Set<THREE.Material>()
   scene?.traverse(object => {
-    if (object instanceof THREE.Mesh || object instanceof THREE.Sprite || object instanceof THREE.LineSegments) {
-      if (object instanceof THREE.Mesh || object instanceof THREE.LineSegments) {geometries.add(object.geometry)}
+    if (object instanceof THREE.Mesh || object instanceof THREE.Sprite || object instanceof THREE.Line) {
+      if (object instanceof THREE.Mesh || object instanceof THREE.Line) {geometries.add(object.geometry)}
       const objectMaterials = Array.isArray(object.material) ? object.material : [object.material]
       objectMaterials.forEach(material => materials.add(material))
     }

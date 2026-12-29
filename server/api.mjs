@@ -1,3 +1,4 @@
+import { CITIES, answerCity, validCoordinate } from '../src/globe/cities.ts'
 import regionalCatalog from './data/regional-catalog.json' with { type: 'json' }
 import { createHash, randomInt, randomUUID } from 'node:crypto'
 import { isGuestId, createDeck, ORDER_POLICY } from '../src/globe/game.ts'
@@ -27,7 +28,8 @@ export function createAtlasApi({ db, transaction, countries, now = Date.now, ori
   const dataset = createHash('sha256').update(JSON.stringify(countries)).digest('hex')
   const accounts = createAccounts(db, { clientId: googleClientId, verify: verifyGoogle, now, crossSiteOrigins })
   const reports = createBugReports(db, { now, publish: reportPublisher, wake: reportWake })
-  const modes = { 'world-countries': { countries, total: quiz.length, dataset } }
+  const cityDataset = createHash('sha256').update(JSON.stringify(CITIES)).digest('hex')
+  const modes = { 'world-countries': { countries, total: quiz.length, dataset }, cities: { countries: CITIES.map(c => ({...c, playable: true, small: false})), total: CITIES.length, dataset: cityDataset } }
   for (const mode of ['americas', 'europe', 'africa', 'asia', 'oceania']) {
     const deck = regionalCatalog.countries.filter(country => country.regions.includes(mode))
     modes[mode] = { countries: deck, total: deck.length, dataset: regionalCatalog.dataset }
@@ -36,10 +38,10 @@ export function createAtlasApi({ db, transaction, countries, now = Date.now, ori
   const modeFilter = "COALESCE(json_extract(state,'$.mode'),'world-countries')=?"
   // Older clients can still submit their former map features as wrong guesses.
   const legacyIds = new Set([...quiz, ...'WSB ALA ASM AIA ATA ABW ATC IOA KAB BJN BMU BRT BRI IOT VGB CYM CLP COK CSI CUW ESB FLK FRO PYF ATF GIB GRL GUM USG GGY HMD HKG IMN JEY KOS MAC MSR NCL NIU NFK MNP PCN PRI BLM SHN MAF SPM SCR SER KAS SXM SOL SGS SPI TWN CYN TCA CNM UMI VIR PGA WLF ESH'.split(' ')])
-  const scoreColumns = (version, personal = false) => (personal ? ",finished_at AS finishedAt,CASE WHEN json_type(state,'$.answers')='array' THEN (SELECT COUNT(*) FROM json_each(json_extract(state,'$.answers')) WHERE json_extract(value,'$.guess') IS NULL) ELSE NULL END AS skipped" : '') + (version === 4 ? ",points/4.0 AS score,json_extract(state,'$.green') AS green,json_extract(state,'$.yellow') AS yellow,json_extract(state,'$.orange') AS orange,json_extract(state,'$.red') AS red" : '')
+  const scoreColumns = (version, personal = false) => (personal ? ",finished_at AS finishedAt,CASE WHEN json_type(state,'$.answers')='array' THEN (SELECT COUNT(*) FROM json_each(json_extract(state,'$.answers')) WHERE json_extract(value,'$.guess') IS NULL) ELSE NULL END AS skipped" : '') + (version === 5 ? ',points AS score' : '') + (version === 4 ? ",points/4.0 AS score,json_extract(state,'$.green') AS green,json_extract(state,'$.yellow') AS yellow,json_extract(state,'$.orange') AS orange,json_extract(state,'$.red') AS red" : '')
   const leaderboard = (version = 3, mode = 'world-countries') => db.prepare(`SELECT id, name, correct, ? AS total, time_ms AS timeMs${scoreColumns(version)} FROM
-    (SELECT *, ROW_NUMBER() OVER (PARTITION BY player ORDER BY ${version === 4 ? 'points' : 'correct'} DESC, time_ms, id) AS place FROM runs WHERE complete=1 AND published=1 AND json_extract(state,'$.version')=? AND ${modeFilter})
-    WHERE place=1 ORDER BY ${version === 4 ? 'score' : 'correct'} DESC, time_ms, id LIMIT 20`).all(modes[mode].total, version, mode)
+    (SELECT *, ROW_NUMBER() OVER (PARTITION BY player ORDER BY ${version >= 4 ? 'points' : 'correct'} DESC, time_ms, id) AS place FROM runs WHERE complete=1 AND published=1 AND json_extract(state,'$.version')=? AND ${modeFilter})
+    WHERE place=1 ORDER BY ${version >= 4 ? 'score' : 'correct'} DESC, time_ms, id LIMIT 20`).all(modes[mode].total, version, mode)
   const reply = (res, status, data) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(data)) }
   const handle = async (req, res) => {
     try {
@@ -53,10 +55,10 @@ export function createAtlasApi({ db, transaction, countries, now = Date.now, ori
       }
       const path = new URL(req.url, 'http://localhost').pathname.replace(/^\/atlas-api(?=\/|$)/, '')
       const requestedRules = Number(new URL(req.url, 'http://localhost').searchParams.get('rules'))
-      const rules = [2, 4].includes(requestedRules) ? requestedRules : 3
+      const rules = [2, 4, 5].includes(requestedRules) ? requestedRules : 3
       const requestedMode = new URL(req.url, 'http://localhost').searchParams.get('mode') || 'world-countries'
       const mode = requestedMode === 'world' ? 'world-countries' : requestedMode
-      if (!Object.hasOwn(modes, mode) || (mode !== 'world-countries' && rules !== 4)) {reply(res, 400, { error: 'Invalid game mode.' }); return}
+      if (!Object.hasOwn(modes, mode) || (mode === 'cities' ? rules !== 5 : rules === 5 || (mode !== 'world-countries' && rules !== 4))) {reply(res, 400, { error: 'Invalid game mode.' }); return}
       if (req.method === 'GET' && path === '/health') {reply(res, 200, { ok: true }); return}
       const reportMatch = path.match(/^\/reports\/([0-9a-f-]{36})$/i)
       if (req.method === 'GET' && reportMatch) {const report = reports.status(reportMatch[1]); reply(res, report ? 200 : 404, report || { error: 'Report not found.' }); return}
@@ -66,7 +68,7 @@ export function createAtlasApi({ db, transaction, countries, now = Date.now, ori
         if (!user) {reply(res, 401, { error: 'Sign in to see account scores.' }); return}
         const offset = Number(new URL(req.url, 'http://localhost').searchParams.get('offset') || 0)
         if (!Number.isSafeInteger(offset) || offset < 0 || offset > 1000000) {reply(res, 400, { error: 'Invalid score offset.' }); return}
-        reply(res, 200, db.prepare(`SELECT id,name,correct,? AS total,time_ms AS timeMs${scoreColumns(rules, true)} FROM runs WHERE player=? AND complete=1 AND json_extract(state,'$.version')=? AND ${modeFilter} ORDER BY ${rules === 4 ? 'points' : 'correct'} DESC,time_ms,id LIMIT 20 OFFSET ?`).all(modes[mode].total, `google:${user.id}`, rules, mode, offset)); return
+        reply(res, 200, db.prepare(`SELECT id,name,correct,? AS total,time_ms AS timeMs${scoreColumns(rules, true)} FROM runs WHERE player=? AND complete=1 AND json_extract(state,'$.version')=? AND ${modeFilter} ORDER BY ${rules >= 4 ? 'points' : 'correct'} DESC,time_ms,id LIMIT 20 OFFSET ?`).all(modes[mode].total, `google:${user.id}`, rules, mode, offset)); return
       }
       if (req.method === 'GET' && path === '/stats') {reply(res, 200, statistics.read('global', rules)); return}
       if (req.method === 'GET' && path === '/stats/me') {
@@ -75,7 +77,7 @@ export function createAtlasApi({ db, transaction, countries, now = Date.now, ori
       }
       if (req.method === 'GET' && path === '/auth/session') {
         const user = accounts.user(req)
-        const best = user ? db.prepare(`SELECT id,name,correct,? AS total,time_ms AS timeMs${scoreColumns(rules, true)} FROM runs WHERE player=? AND complete=1 AND json_extract(state,'$.version')=? AND ${modeFilter} ORDER BY ${rules === 4 ? 'points' : 'correct'} DESC,time_ms,id LIMIT 1`).get(modes[mode].total, `google:${user.id}`, rules, mode) : undefined
+        const best = user ? db.prepare(`SELECT id,name,correct,? AS total,time_ms AS timeMs${scoreColumns(rules, true)} FROM runs WHERE player=? AND complete=1 AND json_extract(state,'$.version')=? AND ${modeFilter} ORDER BY ${rules >= 4 ? 'points' : 'correct'} DESC,time_ms,id LIMIT 1`).get(modes[mode].total, `google:${user.id}`, rules, mode) : undefined
         reply(res, 200, { user: user ?? null, best: best ?? null, googleClientId: accounts.clientId }); return
       }
       if (req.method === 'GET' && path === '/auth/challenge') {
@@ -119,7 +121,7 @@ export function createAtlasApi({ db, transaction, countries, now = Date.now, ori
         const deck = createDeck(modes[mode].countries, () => randomInt(0x100000000) / 0x100000000).map(country => country.id)
         const id = randomUUID(), started = now()
         const account = accounts.user(req)
-        db.prepare('INSERT INTO runs(id,player,name,started,state,published,client_source) VALUES(?,?,?,?,?,?,?)').run(id, account ? `google:${account.id}` : anonymous ? `anonymous:${id}` : data.playerId, account?.name ?? name, started, JSON.stringify({ version: anonymous ? rules === 4 ? 4 : 3 : 2, mode, dataset: modes[mode].dataset, clientDataset: data.dataset ?? 'unknown', build: data.build ?? 'unknown', authAtStart: account ? 'google' : 'guest', recordingVersion: 1, orderPolicy: ORDER_POLICY, ignoreAnswered: data.ignoreAnswered === true, status: 'active', deck, answers: [], attempts: [], ...(anonymous && rules === 4 ? { green: 0, yellow: 0, orange: 0, red: 0 } : {}) }), Number(!anonymous), source)
+        db.prepare('INSERT INTO runs(id,player,name,started,state,published,client_source) VALUES(?,?,?,?,?,?,?)').run(id, account ? `google:${account.id}` : anonymous ? `anonymous:${id}` : data.playerId, account?.name ?? name, started, JSON.stringify({ version: mode === 'cities' ? 5 : anonymous ? rules === 4 ? 4 : 3 : 2, mode, dataset: modes[mode].dataset, clientDataset: data.dataset ?? 'unknown', build: data.build ?? 'unknown', authAtStart: account ? 'google' : 'guest', recordingVersion: 1, orderPolicy: ORDER_POLICY, ignoreAnswered: data.ignoreAnswered === true, status: 'active', deck, answers: [], attempts: [], ...(anonymous && rules === 4 ? { green: 0, yellow: 0, orange: 0, red: 0 } : {}) }), Number(!anonymous), source)
         const claimToken = anonymous || !account ? randomUUID() : undefined
         if (claimToken) {db.prepare('UPDATE runs SET claim_token_hash=? WHERE id=?').run(createHash('sha256').update(claimToken).digest('hex'), id)}
         reply(res, 201, { id, deck, claimToken, dataset: modes[mode].dataset, orderPolicy: ORDER_POLICY }); return
@@ -172,6 +174,23 @@ export function createAtlasApi({ db, transaction, countries, now = Date.now, ori
       if (!Object.hasOwn(modes, runMode)) {reply(res, 409, { error: 'Invalid stored mode.' }); return}
       const total = state.deck.length
       if (state.status === 'stopped') {reply(res, 409, { error: 'Run was stopped.' }); return}
+      if (runMode === 'cities' && state.version === 5) {
+        if (!Number.isInteger(data.index) || data.index < 0 || data.index >= total || !(data.guess === null || validCoordinate(data.guess)) || !Number.isSafeInteger(data.elapsedMs) || data.elapsedMs < 0 || Object.keys(data).some(k => !['index', 'guess', 'elapsedMs'].includes(k))) {reply(res, 400, { error: 'Invalid city answer.' }); return}
+        const result = () => ({complete: Boolean(run.complete), correct: run.correct, total, timeMs: run.time_ms, score: run.points, answer: state.answers[data.index]})
+        const previous = state.answers[data.index]
+        if (previous && JSON.stringify(previous.guess) === JSON.stringify(data.guess) && previous.elapsedMs === data.elapsedMs) {reply(res, 200, result()); return}
+        if (run.complete || data.index !== state.answers.length) {reply(res, 409, {error: 'Answer out of order.'}); return}
+        if (data.elapsedMs < (state.answers.at(-1)?.elapsedMs ?? 0) || data.elapsedMs > Math.min(86400000, now() - run.started + 1000)) {reply(res, 400, {error: 'Invalid answer time.'}); return}
+        const city = CITIES.find(c => c.id === state.deck[data.index])
+        const answer = {...answerCity(city, data.guess), elapsedMs: data.elapsedMs}
+        state.answers.push(answer)
+        state.lastReceivedAt = now()
+        const complete = state.answers.length === total, points = run.points + answer.points
+        const correct = run.correct + Number(answer.distanceKm !== null && answer.distanceKm <= 25)
+        if (complete) {state.status = 'complete'}
+        db.prepare('UPDATE runs SET state=?,correct=?,time_ms=?,complete=?,points=?,finished_at=? WHERE id=?').run(JSON.stringify(state), correct, data.elapsedMs, Number(complete), points, complete ? now() : null, run.id)
+        reply(res, 200, {complete, correct, total, timeMs: data.elapsedMs, score: points, answer}); return
+      }
       if (![2, 3, 4].includes(state.version)) {reply(res, 409, { error: 'Start a new run for the updated rules.' }); return}
       const attempt = state.version >= 3 ? data.attempt : 0
       if (!Number.isInteger(data.index) || data.index < 0 || !Number.isInteger(attempt) || attempt < 0 || attempt >= (state.version >= 3 ? 3 : 1) || !(data.guess === null || (runMode !== 'world-countries' ? regionalIds : state.version === 4 ? ids : legacyIds).has(data.guess)) || !Number.isInteger(data.elapsedMs) || data.elapsedMs < 0 || (data.recording !== undefined && (!validAnswerRecording(data.recording) || (data.guess === null ? data.recording.hit !== 'skip' || data.recording.coordinate !== null : data.recording.hit === 'skip'))) || Object.keys(data).some(k => !(state.version >= 3 ? ['index', 'attempt', 'guess', 'elapsedMs', 'recording'] : ['index', 'guess', 'elapsedMs', 'recording']).includes(k))) {reply(res, 400, { error: 'Invalid answer.' }); return}

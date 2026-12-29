@@ -22,9 +22,9 @@
         </button>
         <GoogleLoginButton
           ref="login"
-          :disabled="playing || starting || saving || savingResult"
-          :show-sign-in="session?.phase === 'complete' || (authMenuOpen && !playing && !starting)"
-          :button-target="session?.phase === 'complete' ? '#result-google-entry' : '#menu-google-entry'"
+          :disabled="playing || starting || cityBusy || saving || savingResult"
+          :show-sign-in="cityComplete || session?.phase === 'complete' || (authMenuOpen && !playing && !starting)"
+          :button-target="cityComplete ? '#city-result-google-entry' : session?.phase === 'complete' ? '#result-google-entry' : '#menu-google-entry'"
           @busy="authBusy = $event"
           @connected="connected"
           @profile-updated="refreshRanking"
@@ -88,7 +88,7 @@
           <button
             v-if="account"
             role="menuitem"
-            :disabled="playing || starting || saving || savingResult || authBusy"
+            :disabled="playing || starting || cityBusy || saving || savingResult || authBusy"
             @click="menu?.hidePopover(); login?.openProfile()"
           >
             {{ t('editProfile') }}
@@ -96,28 +96,28 @@
           <button
             v-if="account"
             role="menuitem"
-            :disabled="playing || starting || saving || savingResult || authBusy"
+            :disabled="playing || starting || cityBusy || saving || savingResult || authBusy"
             @click="menu?.hidePopover(); login?.disconnect()"
           >
             {{ t('signOut') }}
           </button>
           <button
             role="menuitem"
-            :disabled="playing || starting || saving || savingResult"
+            :disabled="playing || starting || cityBusy || saving || savingResult"
             @click="menu?.hidePopover(); modesDialog?.showModal()"
           >
             {{ t('gameModes') }}
           </button>
           <button
             role="menuitem"
-            :disabled="playing || starting"
-            @click="menu?.hidePopover(); scoresDialog?.open()"
+            :disabled="playing || starting || cityBusy"
+            @click="menu?.hidePopover(); cityMode ? cityChallenge?.openScores() : scoresDialog?.open()"
           >
             {{ t('scores') }}
           </button>
           <button
             role="menuitem"
-            :disabled="playing || starting"
+            :disabled="playing || starting || cityBusy"
             @click="menu?.hidePopover(); statisticsDialog?.open()"
           >
             {{ t('statistics') }}
@@ -144,7 +144,21 @@
         </div>
       </div>
     </header>
-    <main class="orbit-workspace">
+    <CityChallenge
+      v-if="cityMode"
+      ref="cityChallenge"
+      :countries="worldCountries"
+      :native="native"
+      :auth-busy="authBusy"
+      @active="cityActive = $event"
+      @busy="cityBusy = $event"
+      @complete="cityComplete = $event"
+      @modes="modesDialog?.showModal()"
+    />
+    <main
+      v-else
+      class="orbit-workspace"
+    >
       <aside
         v-if="!native"
         class="ranking-sidebar"
@@ -507,7 +521,7 @@
         <button
           class="secondary-button"
           :disabled="loadingModes"
-          :aria-pressed="mode === 'world'"
+          :aria-pressed="!cityMode && mode === 'world'"
           @click="chooseMode('world')"
         >
           {{ t('worldMode') }}
@@ -517,13 +531,31 @@
           :key="region"
           class="secondary-button"
           :disabled="loadingModes"
-          :aria-pressed="mode === region"
+          :aria-pressed="!cityMode && mode === region"
           @click="chooseMode(region)"
         >
           {{ t(region) }}
         </button>
+        <button
+          class="secondary-button"
+          :disabled="loadingModes"
+          :aria-pressed="cityMode"
+          @click="chooseCities"
+        >
+          {{ t('cities') }}
+        </button>
       </div>
-      <details v-if="practice">
+      <details v-if="cityMode">
+        <summary>{{ t('cityList') }} · 40</summary><p>{{ t('citySource') }}</p><p>{{ t('cityHajipur') }}</p><ul class="country-list">
+          <li
+            v-for="city in CITIES"
+            :key="city.id"
+          >
+            {{ language === 'fr' ? city.nameFr : city.name }}
+          </li>
+        </ul>
+      </details>
+      <details v-if="practice && !cityMode">
         <summary>{{ t('territoryList') }} · {{ quizCountries.length }}</summary><ul class="country-list">
           <li
             v-for="country in quizCountries"
@@ -572,34 +604,43 @@
           ×
         </button>
       </form>
-      <h2>{{ practice ? modeLabel : t('findAll') }}</h2>
-      <details>
-        <summary>{{ practice ? t('territoryList') : t('whyList') }}</summary>
-        <p>{{ practice ? t('regionalIntro') : t('membership') }}</p>
+      <template v-if="cityMode">
+        <h2>{{ t('cities') }}</h2><p>{{ t('cityInstructions') }}</p><p>{{ t('citySource') }}</p><p>{{ t('cityHajipur') }}</p><a
+          href="https://population.un.org/wup/downloads?tab=Cities"
+          target="_blank"
+          rel="noopener noreferrer"
+        >{{ t('citySourceLink') }}</a>
+      </template>
+      <template v-else>
+        <h2>{{ practice ? modeLabel : t('findAll') }}</h2>
+        <details>
+          <summary>{{ practice ? t('territoryList') : t('whyList') }}</summary>
+          <p>{{ practice ? t('regionalIntro') : t('membership') }}</p>
+          <p v-if="!practice">
+            <a
+              href="https://www.un.org/about-us/member-states"
+              target="_blank"
+              rel="noopener noreferrer"
+            >{{ t('unMembers') }}</a> · <a
+              href="https://www.un.org/en/about-us/non-member-states"
+              target="_blank"
+              rel="noopener noreferrer"
+            >{{ t('unObservers') }}</a>
+          </p>
+          <ul class="country-list">
+            <li
+              v-for="country in quizCountries"
+              :key="country.id"
+            >
+              {{ countryName(country) }}
+            </li>
+          </ul>
+        </details>
+        <p>{{ t('instructions') }}</p>
         <p v-if="!practice">
-          <a
-            href="https://www.un.org/about-us/member-states"
-            target="_blank"
-            rel="noopener noreferrer"
-          >{{ t('unMembers') }}</a> · <a
-            href="https://www.un.org/en/about-us/non-member-states"
-            target="_blank"
-            rel="noopener noreferrer"
-          >{{ t('unObservers') }}</a>
+          {{ t('rankingInstructions') }}
         </p>
-        <ul class="country-list">
-          <li
-            v-for="country in quizCountries"
-            :key="country.id"
-          >
-            {{ countryName(country) }}
-          </li>
-        </ul>
-      </details>
-      <p>{{ t('instructions') }}</p>
-      <p v-if="!practice">
-        {{ t('rankingInstructions') }}
-      </p>
+      </template>
       <p class="muted small">
         {{ t('keyboardInstructions') }}
       </p>
@@ -634,6 +675,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { MODE_CENTERS, REGION_MODES, flagCode, fetchRegionalCountries, regionalCountries, regionalDeck, type GameMode, type RegionalCountry } from '@/globe/regions'
 import EarthGlobe from '@/components/EarthGlobe.vue'
+import CityChallenge from '@/components/CityChallenge.vue'
+import { CITIES } from '@/globe/cities'
 import GoogleLoginButton from '@/components/auth/GoogleLoginButton.vue'
 import ProfileAvatar from '@/components/auth/ProfileAvatar.vue'
 import BugReportDialog from '@/components/BugReportDialog.vue'
@@ -653,6 +696,8 @@ const scoresDialog = ref<InstanceType<typeof ScoresDialog>>()
 const statisticsDialog = ref<InstanceType<typeof StatisticsDialog>>()
 const worldCountries = shallowRef<Country[]>([]), regionalData = shallowRef<RegionalCountry[]>([])
 const mode = ref<GameMode>('world'), modesDialog = ref<HTMLDialogElement>(), loadingModes = ref(false), modesError = ref(false)
+const cityMode = ref(false), cityActive = ref(false), cityBusy = ref(false), cityComplete = ref(false), cityChallenge = ref<InstanceType<typeof CityChallenge>>()
+function chooseCities() {if (playing.value || starting.value || cityBusy.value) {return} reset(); cityMode.value = true; modesDialog.value?.close()}
 const exploring = ref(false)
 const exploredCountry = shallowRef<Country>()
 const countries = computed(() => mode.value === 'world' ? worldCountries.value : regionalCountries(regionalData.value, mode.value))
@@ -665,14 +710,14 @@ function endExplore() {globe.value?.cancelInput(); exploring.value = false; expl
 const practice = computed(() => mode.value !== 'world')
 const modeLabel = computed(() => mode.value === 'world' ? t('worldMode') : t(mode.value))
 async function chooseMode(next: GameMode) {
-  if (playing.value || starting.value || loadingModes.value) {return}
+  if (playing.value || starting.value || cityBusy.value || loadingModes.value) {return}
   loadingModes.value = true; modesError.value = false
   try {
     if (next !== 'world' && !regionalData.value.length) {
       regionalData.value = await fetchRegionalCountries(base, new AbortController().signal)
       regionalDataset = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(regionalData.value))))].map(n => n.toString(16).padStart(2, '0')).join('')
     }
-    reset(); mode.value = next; modesDialog.value?.close(); rankings.value = []; await nextTick(); orientRegion(); void refreshRanking()
+    reset(); cityMode.value = false; mode.value = next; modesDialog.value?.close(); rankings.value = []; await nextTick(); orientRegion(); void refreshRanking()
   } catch {modesError.value = true}
   finally {loadingModes.value = false}
 }
@@ -698,7 +743,7 @@ function menuKey(event: KeyboardEvent) {
 async function menuToggled() {
   authMenuOpen.value = menu.value?.matches(':popover-open') || false
   if (!authMenuOpen.value) {return}
-  globe.value?.cancelInput()
+  globe.value?.cancelInput(); cityChallenge.value?.cancelInput()
   await nextTick()
   if (menu.value?.matches(':popover-open')) {menu.value.querySelector<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)')?.focus()}
 }
@@ -784,7 +829,7 @@ const elapsed = ref(0), verifiedTime = ref<number>(), feedbackKind = ref<'correc
 const feedback = computed(() => feedbackKind.value === 'land' ? t('clickLand') : !feedbackKind.value ? '' : feedbackKind.value === 'skip' ? t('skippedCountry', { country: countryName(feedbackCountry.value) }) : `${feedbackKind.value === 'correct' ? '✓' : '×'} ${countryName(feedbackCountry.value)}`)
 const grades = ['green', 'yellow', 'orange', 'red'] as const
 const noAnswers: Answer[] = []
-const playing = computed(() => session.value?.phase === 'playing')
+const playing = computed(() => cityActive.value || session.value?.phase === 'playing')
 const canPlay = computed(() => ready.value && countries.value.length > 0 && !error.value)
 const target = computed(() => session.value?.deck[session.value.answers.length])
 const found = computed(() => session.value ? correctCount(session.value) : 0)
@@ -822,6 +867,7 @@ async function flushRecording(entry = recording) {
 }
 
 async function refreshRanking() {
+  if (cityMode.value) {await cityChallenge.value?.refreshRanking(); return}
   if (native) {return}
   const selectedMode = mode.value, total = modeTotal.value
   try { const rows = validRanking(await rankingRequest<unknown>(`/leaderboard?rules=4${modeQuery.value}`), total); if (mounted && mode.value === selectedMode) {rankings.value = rows; rankingError.value = ''} }
@@ -865,7 +911,7 @@ async function start() {
 }
 function tick() { if (playing.value && !revealing.value && !waitingForTap.value) {elapsed.value = Math.max(elapsed.value, Date.now() - startedAt)} }
 function setTapPending(pending: boolean) {if (pending) {tick()} waitingForTap.value = pending}
-function openStopDialog() {globe.value?.cancelInput(); stopDialog.value?.showModal()}
+function openStopDialog() {if (cityMode.value) {cityChallenge.value?.openStop(); return} globe.value?.cancelInput(); stopDialog.value?.showModal()}
 function stopRun() {
   const entry = recording, pending = upload
   if (entry) {entry.data.status = 'stopped'; entry.data.finishedAt = Date.now(); persistRecording(entry); void pending.then(() => flushRecording(entry))}

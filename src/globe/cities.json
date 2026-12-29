@@ -1,0 +1,562 @@
+[
+  {
+    "id": "city-1",
+    "rank": 1,
+    "name": "Jakarta",
+    "nameFr": "Jakarta",
+    "sourceName": "Jakarta",
+    "country": "Indonesia",
+    "countryFr": "Indonésie",
+    "population": 41913860,
+    "center": [
+      106.818948660662,
+      -6.32413937217468
+    ]
+  },
+  {
+    "id": "city-2",
+    "rank": 2,
+    "name": "Dhaka",
+    "nameFr": "Dhaka",
+    "sourceName": "Dhaka",
+    "country": "Bangladesh",
+    "countryFr": "Bangladesh",
+    "population": 36585479,
+    "center": [
+      90.6228191873401,
+      23.6363759668269
+    ]
+  },
+  {
+    "id": "city-3",
+    "rank": 3,
+    "name": "Tokyo",
+    "nameFr": "Tokyo",
+    "sourceName": "Tōkyō (Tokyo)",
+    "country": "Japan",
+    "countryFr": "Japon",
+    "population": 33412512,
+    "center": [
+      139.654304189319,
+      35.6669541662186
+    ]
+  },
+  {
+    "id": "city-4",
+    "rank": 4,
+    "name": "New Delhi",
+    "nameFr": "New Delhi",
+    "sourceName": "New Delhi",
+    "country": "India",
+    "countryFr": "Inde",
+    "population": 30222405,
+    "center": [
+      77.21940617975,
+      28.6187749088021
+    ]
+  },
+  {
+    "id": "city-5",
+    "rank": 5,
+    "name": "Shanghai",
+    "nameFr": "Shanghai",
+    "sourceName": "Shanghai",
+    "country": "China",
+    "countryFr": "Chine",
+    "population": 29558908,
+    "center": [
+      121.43629611567,
+      31.2117317832415
+    ]
+  },
+  {
+    "id": "city-6",
+    "rank": 6,
+    "name": "Guangzhou",
+    "nameFr": "Guangzhou",
+    "sourceName": "Guangzhou",
+    "country": "China",
+    "countryFr": "Chine",
+    "population": 27563372,
+    "center": [
+      113.411394427895,
+      23.0089661244062
+    ]
+  },
+  {
+    "id": "city-7",
+    "rank": 7,
+    "name": "Cairo",
+    "nameFr": "Le Caire",
+    "sourceName": "Al-Qahirah (Cairo)",
+    "country": "Egypt",
+    "countryFr": "Égypte",
+    "population": 25566102,
+    "center": [
+      31.2546510114236,
+      30.0694224832631
+    ]
+  },
+  {
+    "id": "city-8",
+    "rank": 8,
+    "name": "Manila",
+    "nameFr": "Manila",
+    "sourceName": "Manila",
+    "country": "Philippines",
+    "countryFr": "Philippines",
+    "population": 24735305,
+    "center": [
+      121.018907505467,
+      14.5826934866925
+    ]
+  },
+  {
+    "id": "city-9",
+    "rank": 9,
+    "name": "Kolkata",
+    "nameFr": "Kolkata",
+    "sourceName": "Kolkata",
+    "country": "India",
+    "countryFr": "Inde",
+    "population": 22549738,
+    "center": [
+      88.3497547007772,
+      22.5758628715012
+    ]
+  },
+  {
+    "id": "city-10",
+    "rank": 10,
+    "name": "Seoul",
+    "nameFr": "Seoul",
+    "sourceName": "Seoul",
+    "country": "South Korea",
+    "countryFr": "Corée du Sud",
+    "population": 22490482,
+    "center": [
+      126.945208841006,
+      37.4888394650353
+    ]
+  },
+  {
+    "id": "city-11",
+    "rank": 11,
+    "name": "Karachi",
+    "nameFr": "Karachi",
+    "sourceName": "Karachi",
+    "country": "Pakistan",
+    "countryFr": "Pakistan",
+    "population": 21422590,
+    "center": [
+      67.0666010739718,
+      24.8978594375083
+    ]
+  },
+  {
+    "id": "city-12",
+    "rank": 12,
+    "name": "Mumbai",
+    "nameFr": "Mumbai",
+    "sourceName": "Mumbai",
+    "country": "India",
+    "countryFr": "Inde",
+    "population": 20203056,
+    "center": [
+      72.8868793859011,
+      19.1338263852258
+    ]
+  },
+  {
+    "id": "city-13",
+    "rank": 13,
+    "name": "São Paulo",
+    "nameFr": "São Paulo",
+    "sourceName": "São Paulo",
+    "country": "Brazil",
+    "countryFr": "Brésil",
+    "population": 18949790,
+    "center": [
+      -46.5991373067535,
+      -23.5760930543988
+    ]
+  },
+  {
+    "id": "city-14",
+    "rank": 14,
+    "name": "Bangkok",
+    "nameFr": "Bangkok",
+    "sourceName": "Krung Thep Maha Nakhon (Bangkok)",
+    "country": "Thailand",
+    "countryFr": "Thaïlande",
+    "population": 18180280,
+    "center": [
+      100.553838182764,
+      13.7627110228256
+    ]
+  },
+  {
+    "id": "city-15",
+    "rank": 15,
+    "name": "Mexico City",
+    "nameFr": "Mexico",
+    "sourceName": "Ciudad de México (Mexico City)",
+    "country": "Mexico",
+    "countryFr": "Mexique",
+    "population": 17734212,
+    "center": [
+      -99.1019350833722,
+      19.4490385730365
+    ]
+  },
+  {
+    "id": "city-16",
+    "rank": 16,
+    "name": "Beijing",
+    "nameFr": "Beijing",
+    "sourceName": "Beijing",
+    "country": "China",
+    "countryFr": "Chine",
+    "population": 17013303,
+    "center": [
+      116.37244447074,
+      39.9287511255202
+    ]
+  },
+  {
+    "id": "city-17",
+    "rank": 17,
+    "name": "Lahore",
+    "nameFr": "Lahore",
+    "sourceName": "Lahore",
+    "country": "Pakistan",
+    "countryFr": "Pakistan",
+    "population": 15156430,
+    "center": [
+      74.2878513894543,
+      31.5358557480228
+    ]
+  },
+  {
+    "id": "city-18",
+    "rank": 18,
+    "name": "Istanbul",
+    "nameFr": "Istanbul",
+    "sourceName": "Istanbul",
+    "country": "Türkiye",
+    "countryFr": "Turquie",
+    "population": 15014763,
+    "center": [
+      28.9887600047104,
+      41.0124620184707
+    ]
+  },
+  {
+    "id": "city-19",
+    "rank": 19,
+    "name": "Moscow",
+    "nameFr": "Moscou",
+    "sourceName": "Moskva (Moscow)",
+    "country": "Russia",
+    "countryFr": "Russie",
+    "population": 14524753,
+    "center": [
+      37.638297331052,
+      55.7492976349446
+    ]
+  },
+  {
+    "id": "city-20",
+    "rank": 20,
+    "name": "Ho Chi Minh City",
+    "nameFr": "Ho Chi Minh City",
+    "sourceName": "Ho Chi Minh City",
+    "country": "Vietnam",
+    "countryFr": "Vietnam",
+    "population": 14052713,
+    "center": [
+      106.693833738061,
+      10.8303014122712
+    ]
+  },
+  {
+    "id": "city-21",
+    "rank": 21,
+    "name": "Buenos Aires",
+    "nameFr": "Buenos Aires",
+    "sourceName": "Buenos Aires",
+    "country": "Argentina",
+    "countryFr": "Argentine",
+    "population": 14017736,
+    "center": [
+      -58.5227127449842,
+      -34.653240446076
+    ]
+  },
+  {
+    "id": "city-22",
+    "rank": 22,
+    "name": "New York City",
+    "nameFr": "New York",
+    "sourceName": "New York City",
+    "country": "United States",
+    "countryFr": "États-Unis",
+    "population": 13920148,
+    "center": [
+      -73.934964775162,
+      40.7382350340076
+    ]
+  },
+  {
+    "id": "city-23",
+    "rank": 23,
+    "name": "Shenzhen",
+    "nameFr": "Shenzhen",
+    "sourceName": "Shenzhen",
+    "country": "China",
+    "countryFr": "Chine",
+    "population": 13878396,
+    "center": [
+      114.010257375385,
+      22.6575787307111
+    ]
+  },
+  {
+    "id": "city-24",
+    "rank": 24,
+    "name": "Bengaluru",
+    "nameFr": "Bengaluru",
+    "sourceName": "Bengaluru",
+    "country": "India",
+    "countryFr": "Inde",
+    "population": 13187098,
+    "center": [
+      77.5566950155281,
+      13.0141858033658
+    ]
+  },
+  {
+    "id": "city-25",
+    "rank": 25,
+    "name": "Osaka",
+    "nameFr": "Osaka",
+    "sourceName": "Osaka",
+    "country": "Japan",
+    "countryFr": "Japon",
+    "population": 12964145,
+    "center": [
+      135.477626457907,
+      34.7216752509288
+    ]
+  },
+  {
+    "id": "city-26",
+    "rank": 26,
+    "name": "Lagos",
+    "nameFr": "Lagos",
+    "sourceName": "Lagos",
+    "country": "Nigeria",
+    "countryFr": "Nigeria",
+    "population": 12791699,
+    "center": [
+      3.30947828447602,
+      6.57073074351101
+    ]
+  },
+  {
+    "id": "city-27",
+    "rank": 27,
+    "name": "Los Angeles",
+    "nameFr": "Los Angeles",
+    "sourceName": "Los Angeles",
+    "country": "United States",
+    "countryFr": "États-Unis",
+    "population": 12740420,
+    "center": [
+      -118.09413368817,
+      33.9870848453669
+    ]
+  },
+  {
+    "id": "city-28",
+    "rank": 28,
+    "name": "Luanda",
+    "nameFr": "Luanda",
+    "sourceName": "Luanda",
+    "country": "Angola",
+    "countryFr": "Angola",
+    "population": 11370127,
+    "center": [
+      13.2999590448977,
+      -8.88503519011572
+    ]
+  },
+  {
+    "id": "city-29",
+    "rank": 29,
+    "name": "Chennai",
+    "nameFr": "Chennai",
+    "sourceName": "Chennai",
+    "country": "India",
+    "countryFr": "Inde",
+    "population": 11153205,
+    "center": [
+      80.1945664009242,
+      13.0388825740329
+    ]
+  },
+  {
+    "id": "city-30",
+    "rank": 30,
+    "name": "Kinshasa",
+    "nameFr": "Kinshasa",
+    "sourceName": "Kinshasa",
+    "country": "DR Congo",
+    "countryFr": "RD Congo",
+    "population": 10943641,
+    "center": [
+      15.3265555689244,
+      -4.38389174114157
+    ]
+  },
+  {
+    "id": "city-31",
+    "rank": 31,
+    "name": "Bogotá",
+    "nameFr": "Bogotá",
+    "sourceName": "Bogotá",
+    "country": "Colombia",
+    "countryFr": "Colombie",
+    "population": 10624315,
+    "center": [
+      -74.1154642326587,
+      4.64669694301196
+    ]
+  },
+  {
+    "id": "city-32",
+    "rank": 32,
+    "name": "Lima",
+    "nameFr": "Lima",
+    "sourceName": "Lima",
+    "country": "Peru",
+    "countryFr": "Pérou",
+    "population": 10580241,
+    "center": [
+      -77.009374335249,
+      -12.0387495667639
+    ]
+  },
+  {
+    "id": "city-33",
+    "rank": 33,
+    "name": "London",
+    "nameFr": "Londres",
+    "sourceName": "London",
+    "country": "United Kingdom",
+    "countryFr": "Royaume-Uni",
+    "population": 10416420,
+    "center": [
+      -0.126303973484058,
+      51.5097885891913
+    ]
+  },
+  {
+    "id": "city-34",
+    "rank": 34,
+    "name": "Hajipur",
+    "nameFr": "Hajipur",
+    "sourceName": "Hajipur",
+    "country": "India",
+    "countryFr": "Inde",
+    "population": 9941510,
+    "center": [
+      85.5364099232595,
+      25.8288263857421
+    ]
+  },
+  {
+    "id": "city-35",
+    "rank": 35,
+    "name": "Rio de Janeiro",
+    "nameFr": "Rio de Janeiro",
+    "sourceName": "Rio de Janeiro",
+    "country": "Brazil",
+    "countryFr": "Brésil",
+    "population": 9500336,
+    "center": [
+      -43.3667336343256,
+      -22.84580558584
+    ]
+  },
+  {
+    "id": "city-36",
+    "rank": 36,
+    "name": "Paris",
+    "nameFr": "Paris",
+    "sourceName": "Paris",
+    "country": "France",
+    "countryFr": "France",
+    "population": 9381921,
+    "center": [
+      2.356312029588,
+      48.8486645886703
+    ]
+  },
+  {
+    "id": "city-37",
+    "rank": 37,
+    "name": "Hyderabad",
+    "nameFr": "Hyderabad",
+    "sourceName": "Hyderabad",
+    "country": "India",
+    "countryFr": "Inde",
+    "population": 9190795,
+    "center": [
+      78.4763701379343,
+      17.4165008146067
+    ]
+  },
+  {
+    "id": "city-38",
+    "rank": 38,
+    "name": "Tehran",
+    "nameFr": "Téhéran",
+    "sourceName": "Tehrān (Tehran)",
+    "country": "Iran",
+    "countryFr": "Iran",
+    "population": 9174964,
+    "center": [
+      51.3555456456545,
+      35.6937437491996
+    ]
+  },
+  {
+    "id": "city-39",
+    "rank": 39,
+    "name": "Taipei",
+    "nameFr": "Taipei",
+    "sourceName": "Taipei",
+    "country": "Taiwan",
+    "countryFr": "Taïwan",
+    "population": 9136792,
+    "center": [
+      121.463758329509,
+      25.0220284820622
+    ]
+  },
+  {
+    "id": "city-40",
+    "rank": 40,
+    "name": "Bandung",
+    "nameFr": "Bandung",
+    "sourceName": "Bandung",
+    "country": "Indonesia",
+    "countryFr": "Indonésie",
+    "population": 8909104,
+    "center": [
+      107.630717580946,
+      -6.92767523586228
+    ]
+  }
+]
