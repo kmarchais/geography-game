@@ -1,5 +1,6 @@
+import { createPracticeService } from './practice.mjs'
 import { CITIES, answerCity, validCoordinate } from '../src/globe/cities.ts'
-import regionalCatalog from './data/regional-catalog.json' with { type: 'json' }
+import regionalCatalog from '../src/globe/regional-catalog.json' with { type: 'json' }
 import { createHash, randomInt, randomUUID } from 'node:crypto'
 import { isGuestId, createDeck, ORDER_POLICY } from '../src/globe/game.ts'
 import { createAccounts } from './auth.mjs'
@@ -8,7 +9,7 @@ import { createCountryStatistics } from './statistics.mjs'
 import { validAnswerRecording, validNetworkIssues } from '../src/globe/recording.ts'
 
 // Both hosts execute the same validation, ownership, and scoring rules.
-export function createAtlasApi({ db, transaction, countries, now = Date.now, origins = [], googleClientId = '', verifyGoogle, reportPublisher, reportWake, crossSiteOrigins = ['https://localhost'] }) {
+export function createAtlasApi({ practice = {}, db, transaction, countries, now = Date.now, origins = [], googleClientId = '', verifyGoogle, reportPublisher, reportWake, crossSiteOrigins = ['https://localhost'] }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, player TEXT NOT NULL, name TEXT NOT NULL,
       started INTEGER NOT NULL, state TEXT NOT NULL, complete INTEGER NOT NULL DEFAULT 0,
@@ -27,6 +28,7 @@ export function createAtlasApi({ db, transaction, countries, now = Date.now, ori
   const quiz = countries.filter(c => c.playable).map(c => c.id)
   const dataset = createHash('sha256').update(JSON.stringify(countries)).digest('hex')
   const accounts = createAccounts(db, { clientId: googleClientId, verify: verifyGoogle, now, crossSiteOrigins })
+  const designer = createPracticeService({ db, transaction, now, countries, regional: regionalCatalog.countries, ...practice })
   const reports = createBugReports(db, { now, publish: reportPublisher, wake: reportWake })
   const cityDataset = createHash('sha256').update(JSON.stringify(CITIES)).digest('hex')
   const modes = { 'world-countries': { countries, total: quiz.length, dataset }, cities: { countries: CITIES.map(c => ({...c, playable: true, small: false})), total: CITIES.length, dataset: cityDataset } }
@@ -60,6 +62,7 @@ export function createAtlasApi({ db, transaction, countries, now = Date.now, ori
       const mode = requestedMode === 'world' ? 'world-countries' : requestedMode
       if (!Object.hasOwn(modes, mode) || (mode === 'cities' ? rules !== 5 : rules === 5 || (mode !== 'world-countries' && rules !== 4))) {reply(res, 400, { error: 'Invalid game mode.' }); return}
       if (req.method === 'GET' && path === '/health') {reply(res, 200, { ok: true }); return}
+      if (req.method === 'GET' && path === '/practice') {reply(res, 200, designer.status(accounts.user(req))); return}
       const reportMatch = path.match(/^\/reports\/([0-9a-f-]{36})$/i)
       if (req.method === 'GET' && reportMatch) {const report = reports.status(reportMatch[1]); reply(res, report ? 200 : 404, report || { error: 'Report not found.' }); return}
       if (req.method === 'GET' && path === '/leaderboard') {reply(res, 200, leaderboard(rules, mode)); return}
@@ -89,11 +92,15 @@ export function createAtlasApi({ db, transaction, countries, now = Date.now, ori
       let body = ''
       for await (const chunk of req) {
         body += chunk
-        if (Buffer.byteLength(body) > (path === '/auth/profile' ? 131072 : path === '/reports' ? 32768 : path === '/auth/google' ? 12288 : 4096)) {reply(res, 413, { error: 'Request too large.' }); return}
+        if (Buffer.byteLength(body) > (path === '/practice' ? 24576 : path === '/auth/profile' ? 131072 : path === '/reports' ? 32768 : path === '/auth/google' ? 12288 : 4096)) {reply(res, 413, { error: 'Request too large.' }); return}
       }
       let data
       try {data = JSON.parse(body)} catch {reply(res, 400, { error: 'Invalid JSON.' }); return}
       if (!data || typeof data !== 'object' || Array.isArray(data)) {reply(res, 400, { error: 'Invalid request.' }); return}
+      if (path === '/practice') {
+        const result = await designer.generate(accounts.user(req), data)
+        reply(res, result.status, result.body); return
+      }
       if (path === '/reports') {const result = reports.submit(data, accounts.user(req)); reply(res, result.status, result.report || { error: result.error }); return}
       if (path === '/auth/google') {
         const account = await accounts.login(req, res, data.credential)

@@ -14,7 +14,8 @@ COPY package.json ./
 COPY --from=web /app/node_modules ./node_modules
 COPY --from=web /app/dist ./dist
 COPY server ./server
-COPY src/globe/game.ts src/globe/avatars.ts src/globe/recording.ts src/globe/cities.ts src/globe/cities.json ./src/globe/
+COPY src/globe/game.ts src/globe/avatars.ts src/globe/recording.ts src/globe/regions.ts src/globe/regional-catalog.json src/globe/flag-codes.json src/globe/cities.ts src/globe/cities.json ./src/globe/
+COPY src/globe/agent/designer.ts src/globe/agent/practice.ts src/globe/agent/tools.ts src/globe/agent/capitals.json ./src/globe/agent/
 COPY public/data/globe/countries.json ./public/data/globe/countries.json
 ENV NODE_ENV=production ATLAS_STATIC_DIR=/app/dist ATLAS_DB=/data/atlas.sqlite ATLAS_HOST=0.0.0.0
 CMD ["node", "server/ranking.mjs"]

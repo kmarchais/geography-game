@@ -5,7 +5,7 @@ import {randomUUID,createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {createRankingServer} from '../../server/ranking.mjs'
 const geography=JSON.parse(readFileSync('public/data/globe/regions.json','utf8'))
-const catalog=JSON.parse(readFileSync('server/data/regional-catalog.json','utf8'))
+const catalog=JSON.parse(readFileSync('src/globe/regional-catalog.json','utf8'))
 async function setup(t) {
  const server=createRankingServer({databasePath:':memory:',countries:['AAA','BBB','CCC'].map(id=>({id,playable:true})),googleClientId:'test',verifyGoogle:async nonce=>({sub:'regional-player',given_name:'Player',nonce})})
  server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>new Promise(resolve=>server.close(resolve)))

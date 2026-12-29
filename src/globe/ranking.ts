@@ -1,7 +1,7 @@
 import { validScoreOutcomes, type RankedScore } from './game'
 import type { RequestIssue } from './recording'
 
-const endpoint = (import.meta.env.VITE_ATLAS_API_URL || '/atlas-api').replace(/\/$/, '')
+export const endpoint = (import.meta.env.VITE_ATLAS_API_URL || '/atlas-api').replace(/\/$/, '')
 export function runSource(native = import.meta.env.VITE_NATIVE === 'true', device = navigator): 'native-app' | 'mobile-web' | 'desktop-web' {
   if (native) {return 'native-app'}
   return /Android|iPhone|iPad|iPod/i.test(device.userAgent) || (/Macintosh/i.test(device.userAgent) && device.maxTouchPoints > 1) ? 'mobile-web' : 'desktop-web'

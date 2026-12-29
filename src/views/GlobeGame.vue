@@ -500,6 +500,11 @@
         </section>
       </div>
     </main>
+    <PracticeDesigner
+      v-if="designing"
+      :world="worldCountries"
+      @close="designing = false"
+    />
     <dialog
       ref="modesDialog"
       class="orbit-dialog modes-dialog"
@@ -545,6 +550,13 @@
           {{ t('cities') }}
         </button>
       </div>
+      <button
+        class="secondary-button"
+        :disabled="loadingModes || playing || starting || cityBusy || !worldCountries.length"
+        @click="modesDialog?.close(); designing = true"
+      >
+        {{ t('designer') }}
+      </button>
       <details v-if="cityMode">
         <summary>{{ t('cityList') }} · 40</summary><p>{{ t('citySource') }}</p><p>{{ t('cityHajipur') }}</p><ul class="country-list">
           <li
@@ -672,7 +684,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { MODE_CENTERS, REGION_MODES, flagCode, fetchRegionalCountries, regionalCountries, regionalDeck, type GameMode, type RegionalCountry } from '@/globe/regions'
 import EarthGlobe from '@/components/EarthGlobe.vue'
 import CityChallenge from '@/components/CityChallenge.vue'
@@ -696,6 +708,8 @@ const scoresDialog = ref<InstanceType<typeof ScoresDialog>>()
 const statisticsDialog = ref<InstanceType<typeof StatisticsDialog>>()
 const worldCountries = shallowRef<Country[]>([]), regionalData = shallowRef<RegionalCountry[]>([])
 const mode = ref<GameMode>('world'), modesDialog = ref<HTMLDialogElement>(), loadingModes = ref(false), modesError = ref(false)
+const PracticeDesigner = defineAsyncComponent(() => import('@/components/PracticeDesigner.vue'))
+const designing = ref(false)
 const cityMode = ref(false), cityActive = ref(false), cityBusy = ref(false), cityComplete = ref(false), cityChallenge = ref<InstanceType<typeof CityChallenge>>()
 function chooseCities() {if (playing.value || starting.value || cityBusy.value) {return} reset(); cityMode.value = true; modesDialog.value?.close()}
 const exploring = ref(false)

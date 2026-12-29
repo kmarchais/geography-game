@@ -22,6 +22,7 @@ export class AtlasDatabase extends DurableObject {
       db, countries, transaction: action => ctx.storage.transactionSync(action),
       origins: JSON.parse(env.ATLAS_ALLOWED_ORIGINS || '[]'),
       crossSiteOrigins: JSON.parse(env.ATLAS_CROSS_SITE_ORIGINS || '["https://localhost"]'),
+      practice: { key: env.OPENAI_API_KEY, daily: env.ATLAS_AI_DAILY, globalDaily: env.ATLAS_AI_GLOBAL_DAILY },
       googleClientId: env.GOOGLE_CLIENT_ID || '',
       reportPublisher: row => {
         if (!env.ATLAS_GITHUB_TOKEN) {throw new Error('GitHub publisher is not configured')}

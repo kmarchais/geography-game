@@ -1,4 +1,4 @@
-import flags from './flag-codes.json'
+import flags from './flag-codes.json' with { type: 'json' }
 import type { Country } from './geography'
 export const REGION_MODES = ['americas', 'europe', 'africa', 'asia', 'oceania'] as const
 export type RegionMode = typeof REGION_MODES[number]

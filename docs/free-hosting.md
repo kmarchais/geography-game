@@ -2,7 +2,13 @@
 
 Play Atlas at https://kmarchais.github.io/atlas/. GitHub Pages serves this website. Cloudflare Workers serves `/atlas-api` and an additional website at https://atlas-geography.kmarchais-atlas.workers.dev/. A SQLite-backed Durable Object stores accounts, sessions, scores, profiles, and bug reports. The original GitHub Pages site and Android app call the same cloud API directly. No personal computer needs to stay awake.
 
-The budget is zero. No Workers Paid subscription, Railway subscription, or paid domain was activated. Keep the account on Free.
+The hosting budget is zero. No Workers Paid subscription, Railway subscription, or paid domain was activated. Keep the account on Free.
+
+### Optional practice generation
+
+Generation uses separate OpenAI API credits. Leave `OPENAI_API_KEY` unset to disable it while keeping local practice and manual imports. Set it only as a Worker secret or in the Node server environment. Never include it in a client build. `ATLAS_AI_DAILY` defaults to 3 requests per signed-in account and `ATLAS_AI_GLOBAL_DAILY` to 30 across all accounts. Both limits reset at midnight UTC. Set either to zero to disable generation.
+
+Back up a running database before enabling the key. On startup the service adds two tables when enabled. `practice_usage` tracks daily player allowances. `practice_daily` aggregates attempts, refunds, responses and reported token counts by UTC day without player IDs or prompts. Cached input tokens are a subset of input tokens. Missing usage counts responses with no complete usage report. Failed network calls can also leave billed tokens unobserved. Deploy the API before the web client. Confirm availability through GET `/atlas-api/practice`. To roll back, disable generation and restore the previous verified build. Leave both tables intact.
 
 ## Free quotas
 
